@@ -22,8 +22,10 @@ CHANNEL_USERNAME = "@pcportop"
 CHANNEL_URL = "https://t.me/pcportop"
 YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@pcportop?sub_confirmation=1"
 YOUTUBE_VIDEO_URL = "https://www.youtube.com/watch?v=RRTnew63j48"
+UNCHARTED_VIDEO_URL = "https://youtu.be/g0YB-PzbE3Y"
 GOW3_DOWNLOAD_URL = "https://drive.google.com/file/d/1bDTWecK6uI9tkWlIuS3tnZaHYDOgH6r6/view?usp=sharing"
 GOW3_V4_DOWNLOAD_URL = "https://drive.google.com/file/d/105NH1hQgfnUr1GhIMOix2NkNLAKidYf1/view?usp=sharing"
+UNCHARTED_DOWNLOAD_URL = "https://drive.google.com/file/d/1q6ccp3POQtq70fn4hO6CAWTvgRAYec1m/view?usp=sharing"
 
 SECRET_SALT = "PCPortOP_Demo_Secret_2026"
 HWID_REGEX = re.compile(r"^GOW3-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}$", re.IGNORECASE)
@@ -89,7 +91,9 @@ def load_data():
         "verified_proof_users": [],
         "sub_bell_verified_users": [],
         "comment_verified_users": [],
-        "pending_hwid_requests": {}
+        "pending_hwid_requests": {},
+        "user_selected_game": {},
+        "uncharted_flow": {}
     }
     # 1. Try loading from Upstash Redis (Permanent Cloud DB)
     res = redis_cmd("GET", "pcportop_bot_data")
@@ -190,6 +194,24 @@ def mark_user_proof_verified(user_id: int):
 def is_user_proof_verified(user_id: int) -> bool:
     return is_user_sub_bell_verified(user_id)
 
+def set_user_selected_game(user_id: int, game: str):
+    data = load_data()
+    data.setdefault("user_selected_game", {})[str(user_id)] = game
+    save_data(data)
+
+def get_user_selected_game(user_id: int) -> str:
+    data = load_data()
+    return data.get("user_selected_game", {}).get(str(user_id), "gow3")
+
+def set_uncharted_stage(user_id: int, stage: str):
+    data = load_data()
+    data.setdefault("uncharted_flow", {})[str(user_id)] = stage
+    save_data(data)
+
+def get_uncharted_stage(user_id: int) -> str:
+    data = load_data()
+    return data.get("uncharted_flow", {}).get(str(user_id), "")
+
 def record_user_claim(user):
     """Records unique V1 download claim and calculates current subscriber count."""
     data = load_data()
@@ -277,13 +299,72 @@ def is_user_in_channel(user_id):
 def get_games_menu_markup():
     markup = types.InlineKeyboardMarkup(row_width=1)
     btn_gow3 = types.InlineKeyboardButton("⚔️ God of War III Remastered [🔥 Ready & Verified]", callback_data="game_gow3")
-    btn_gow_ascension = types.InlineKeyboardButton("🏛️ God of War: Ascension PC Port [⏳ Soon]", callback_data="game_gow_ascension")
-    btn_infamous = types.InlineKeyboardButton("⚡ inFAMOUS Second Son [🛠️ Under Development]", callback_data="game_infamous")
+    btn_uncharted = types.InlineKeyboardButton("🧭 Uncharted: The Nathan Drake Collection [🔥 Ready & Verified]", callback_data="game_uncharted")
     
     btn_yt = types.InlineKeyboardButton("📺 Visit YouTube Channel (@pcportop)", url=YOUTUBE_CHANNEL_URL)
     btn_tg = types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
     
-    markup.add(btn_gow3, btn_gow_ascension, btn_infamous, btn_yt, btn_tg)
+    markup.add(btn_gow3, btn_uncharted, btn_yt, btn_tg)
+    return markup
+
+def get_uncharted_step1_markup():
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    btn_yt_sub = types.InlineKeyboardButton("📺 1. Subscribe & Turn On Bell (🔔)", url=YOUTUBE_CHANNEL_URL)
+    btn_tg = types.InlineKeyboardButton("📢 2. Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
+    btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
+    markup.add(btn_yt_sub, btn_tg, btn_back)
+    return markup
+
+def get_uncharted_join_markup():
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    markup.add(
+        types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL),
+        types.InlineKeyboardButton("🔓 I've Joined — Continue", callback_data="verify_channel_after_screenshot"),
+        types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
+    )
+    return markup
+
+def get_uncharted_join_prompt(prefix="📸 **Subscription & Bell Screenshot Received! One Quick Step:**"):
+    return (
+        f"{prefix}\n\n"
+        "📢 Join our official Telegram Channel **@pcportop** before the final step!\n\n"
+        "*(⚡ As soon as you tap Join Channel, the bot will unlock the next step automatically!)*"
+    )
+
+def get_uncharted_step2_text(prefix="📸 **Channel & Subscription Verified! One Last Step:**"):
+    return (
+        f"{prefix}\n\n"
+        "1️⃣ Tap the button below to **Like the video**.\n"
+        "2️⃣ **Comment your laptop specs** *(e.g. \"Intel i5-1235U / Iris Xe / 16GB RAM\")*.\n"
+        "3️⃣ **Send a screenshot of your comment right here!**\n\n"
+        "🔓 *As soon as you send that screenshot, your Google Drive ZIP download will open immediately!*"
+    )
+
+def get_uncharted_unlocked_text():
+    return (
+        "🎉 **Verified! Your Uncharted Download is Unlocked!** 🚀\n\n"
+        "🧭 **Uncharted: The Nathan Drake Collection (Low-End / iGPU Optimized)**\n"
+        "• **2X+ Smoother FPS** on Intel Iris Xe, Intel UHD & low-spec laptops.\n\n"
+        f"📦 **[Click here to Download ZIP (Google Drive)]({UNCHARTED_DOWNLOAD_URL})**\n\n"
+        "📋 **Quick Install:**\n"
+        "1. Extract & replace the files inside your **`Uncharted-windows`** folder.\n"
+        "2. Open **Uncharted Launcher.exe** → pick the **IGPU** preset.\n"
+        "3. Turn ON **Multithreaded rendering** & play!"
+    )
+
+def get_uncharted_step2_markup():
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    btn_video = types.InlineKeyboardButton("🎬 Like Video & Comment Your Laptop Specs", url=UNCHARTED_VIDEO_URL)
+    btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
+    markup.add(btn_video, btn_back)
+    return markup
+
+def get_uncharted_download_markup():
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    btn_drive = types.InlineKeyboardButton("📥 Download Uncharted Zip (Google Drive)", url=UNCHARTED_DOWNLOAD_URL)
+    btn_tg = types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
+    btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
+    markup.add(btn_drive, btn_tg, btn_back)
     return markup
 
 def get_gow3_steps_markup():
@@ -388,6 +469,7 @@ def handle_main_menu(call):
 @bot.callback_query_handler(func=lambda call: call.data == "game_gow3")
 def handle_gow3(call):
     bot.answer_callback_query(call.id)
+    set_user_selected_game(call.from_user.id, "gow3")
     gow3_text = (
         "⚔️ **God of War III Remastered (PC Port)**\n"
         "⚡ **100% Crash-Proof & 60+ FPS Build [VERIFIED]**\n\n"
@@ -398,24 +480,61 @@ def handle_gow3(call):
     )
     bot.edit_message_text(gow3_text, call.message.chat.id, call.message.message_id, reply_markup=get_gow3_steps_markup(), disable_web_page_preview=True)
 
-@bot.callback_query_handler(func=lambda call: call.data in ["game_gow_ascension", "game_infamous"])
-def handle_under_development(call):
+@bot.callback_query_handler(func=lambda call: call.data == "game_uncharted")
+def handle_uncharted(call):
     bot.answer_callback_query(call.id)
-    
-    titles = {
-        "game_gow_ascension": "🏛️ God of War: Ascension PC Port",
-        "game_infamous": "⚡ inFAMOUS Second Son"
-    }
-    game_title = titles.get(call.data, "This Game")
-    
-    dev_text = (
-        f"🚧 **{game_title}**\n"
-        f"⏳ **Status:** *Optimization Under Active Development*\n\n"
-        f"🛠️ Our engineering team is currently porting our low-level Vulkan compute bounds fixes, memory carve-out stability, and shader optimizations to this title.\n\n"
-        f"🔔 **Want to be the first to get the crash-proof build?**\n"
-        f"Join our Telegram channel `@pcportop` and subscribe on YouTube! We post download links the moment it is ready."
+    user_id = call.from_user.id
+    set_user_selected_game(user_id, "uncharted")
+    stage = get_uncharted_stage(user_id)
+
+    if stage == "unlocked":
+        if not is_user_in_channel(user_id):
+            bot.edit_message_text(
+                get_uncharted_join_prompt("📢 **One Quick Step:**"),
+                call.message.chat.id,
+                call.message.message_id,
+                reply_markup=get_uncharted_join_markup(),
+                disable_web_page_preview=True,
+            )
+            return
+        bot.edit_message_text(
+            get_uncharted_unlocked_text(),
+            call.message.chat.id,
+            call.message.message_id,
+            reply_markup=get_uncharted_download_markup(),
+            disable_web_page_preview=True,
+        )
+        return
+
+    if stage == "awaiting_comment":
+        if not is_user_in_channel(user_id):
+            bot.edit_message_text(
+                get_uncharted_join_prompt(),
+                call.message.chat.id,
+                call.message.message_id,
+                reply_markup=get_uncharted_join_markup(),
+                disable_web_page_preview=True,
+            )
+            return
+        bot.edit_message_text(
+            get_uncharted_step2_text("🧭 **Uncharted: The Nathan Drake Collection — Final Step!**"),
+            call.message.chat.id,
+            call.message.message_id,
+            reply_markup=get_uncharted_step2_markup(),
+            disable_web_page_preview=True,
+        )
+        return
+
+    set_uncharted_stage(user_id, "awaiting_sub")
+    uncharted_text = (
+        "🧭 **Uncharted: The Nathan Drake Collection (PC Port)**\n"
+        "⚡ **Low-End / iGPU Optimized Build [VERIFIED]**\n\n"
+        "🎮 **To unlock your Google Drive download link:**\n\n"
+        "1️⃣ Tap button 1 below to **Subscribe** & turn notification bell to **'All' (🔔)**.\n"
+        "2️⃣ Tap button 2 to **Join** our Telegram channel `@pcportop`.\n\n"
+        "📸 **Send a screenshot showing you Subscribed with Bell set to All (🔔) right here to continue!** 👇"
     )
-    bot.edit_message_text(dev_text, call.message.chat.id, call.message.message_id, reply_markup=get_dev_markup())
+    bot.edit_message_text(uncharted_text, call.message.chat.id, call.message.message_id, reply_markup=get_uncharted_step1_markup(), disable_web_page_preview=True)
 
 @bot.chat_member_handler()
 def handle_channel_join(chat_member_update):
@@ -449,6 +568,17 @@ def handle_channel_join(chat_member_update):
                         bot.send_message(user_id, key_text)
                         return
 
+                if get_user_selected_game(user_id) == "uncharted":
+                    stage = get_uncharted_stage(user_id)
+                    try:
+                        if stage == "unlocked":
+                            bot.send_message(user_id, get_uncharted_unlocked_text(), reply_markup=get_uncharted_download_markup(), disable_web_page_preview=True)
+                        elif stage == "awaiting_comment":
+                            bot.send_message(user_id, get_uncharted_step2_text(), reply_markup=get_uncharted_step2_markup(), disable_web_page_preview=True)
+                    except Exception as e:
+                        logging.info(f"Could not push instant join message to {user_id}: {e}")
+                    return
+
                 welcome_text = (
                     "🎉 **Verification Successful!** 🚀\n\n"
                     "⚔️ **God of War III PC Port**\n"
@@ -466,8 +596,8 @@ def handle_channel_join(chat_member_update):
 def handle_screenshot(message):
     user = message.from_user
     user_id = user.id
-    
-    # Check if this user had a pending HWID waiting for comment proof (Gate 2)
+
+    # Check if this user had a pending GoW3 HWID waiting for comment proof (Gate 2)
     pending_hwid = get_pending_hwid(user_id)
     if pending_hwid:
         mark_user_comment_verified(user_id)
@@ -509,7 +639,69 @@ def handle_screenshot(message):
             bot.reply_to(message, "⚠️ **Activation Limit Reached:** Each Telegram user can activate up to 2 PCs.")
             return
 
-    # No pending HWID request: This is Gate 1 (Subscribe + Bell Notification)
+    # Uncharted 2-step + @pcportop join verification flow:
+    # Step 1 (Sub + Bell screenshot) -> Require @pcportop join -> Ask to Like + Comment laptop specs + send screenshot
+    # Step 2 (Comment screenshot) -> Unlock Google Drive ZIP download
+    if get_user_selected_game(user_id) == "uncharted":
+        stage = get_uncharted_stage(user_id)
+        if stage == "awaiting_comment":
+            if not is_user_in_channel(user_id):
+                bot.reply_to(
+                    message,
+                    get_uncharted_join_prompt("📢 **Please Join @pcportop First!**"),
+                    reply_markup=get_uncharted_join_markup(),
+                    disable_web_page_preview=True,
+                )
+                return
+            set_uncharted_stage(user_id, "unlocked")
+            mark_user_comment_verified(user_id)
+            record_user_claim(user)
+            bot.reply_to(
+                message,
+                get_uncharted_unlocked_text(),
+                reply_markup=get_uncharted_download_markup(),
+                disable_web_page_preview=True,
+            )
+            return
+
+        if stage == "unlocked":
+            if not is_user_in_channel(user_id):
+                bot.reply_to(
+                    message,
+                    get_uncharted_join_prompt("📢 **Please Join @pcportop First!**"),
+                    reply_markup=get_uncharted_join_markup(),
+                    disable_web_page_preview=True,
+                )
+                return
+            bot.reply_to(
+                message,
+                get_uncharted_unlocked_text(),
+                reply_markup=get_uncharted_download_markup(),
+                disable_web_page_preview=True,
+            )
+            return
+
+        # Step 1 complete -> verify @pcportop membership before Step 2
+        set_uncharted_stage(user_id, "awaiting_comment")
+        mark_user_sub_bell_verified(user_id)
+        if not is_user_in_channel(user_id):
+            bot.reply_to(
+                message,
+                get_uncharted_join_prompt(),
+                reply_markup=get_uncharted_join_markup(),
+                disable_web_page_preview=True,
+            )
+            return
+
+        bot.reply_to(
+            message,
+            get_uncharted_step2_text("📸 **Subscription & Bell Screenshot Received! One Last Step:**"),
+            reply_markup=get_uncharted_step2_markup(),
+            disable_web_page_preview=True,
+        )
+        return
+
+    # No pending HWID request: This is GoW3 Gate 1 (Subscribe + Bell Notification)
     mark_user_sub_bell_verified(user_id)
     
     # Check if user is already in channel
@@ -568,6 +760,20 @@ def handle_verify_channel_after_screenshot(call):
             )
             bot.send_message(call.message.chat.id, key_text)
             return
+
+    if get_user_selected_game(user_id) == "uncharted":
+        stage = get_uncharted_stage(user_id)
+        if stage == "unlocked":
+            text, markup = get_uncharted_unlocked_text(), get_uncharted_download_markup()
+        else:
+            if stage != "awaiting_comment":
+                set_uncharted_stage(user_id, "awaiting_comment")
+            text, markup = get_uncharted_step2_text(), get_uncharted_step2_markup()
+        try:
+            bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=markup, disable_web_page_preview=True)
+        except Exception:
+            bot.send_message(call.message.chat.id, text, reply_markup=markup, disable_web_page_preview=True)
+        return
 
     success_text = (
         "🎉 **Verification Successful!** 🚀\n\n"
@@ -705,8 +911,8 @@ def handle_other_messages(message):
     msg_text = (
         "👋 **Welcome to PCPortOP!**\n\n"
         "• To view all available games, send: `/start`\n"
-        "• To unlock **GoW3 downloads**, tap `/start` and send a **screenshot** showing you Subscribed with the bell icon on (🔔)!\n"
-        "• To get a **V4 Activation Key**, simply send your Machine Code (e.g. `GOW3-XXXX-XXXX`)."
+        "• Select **God of War III Remastered** or **Uncharted: The Nathan Drake Collection** from the menu and follow the steps.\n"
+        "• To get a **GoW3 V4 Activation Key**, simply send your Machine Code (e.g. `GOW3-XXXX-XXXX`)."
     )
     markup = types.InlineKeyboardMarkup(row_width=1)
     markup.add(
