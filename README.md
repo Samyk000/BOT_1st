@@ -2,8 +2,8 @@
 
 Official verification & auto-delivery bot for PC game ports and custom crash-free builds.
 
-- **Bot Username:** [@PcPortOP_bot](https://t.me/PcPortOP_bot)
-- **Updates Channel:** [@pcportop](https://t.me/pcportop)
+- **Bot Username:** [@PcPortOpOriginal_bot](https://t.me/PcPortOpOriginal_bot)
+- **Updates Channel:** [@pcportop_original](https://t.me/pcportop_original)
 
 ---
 

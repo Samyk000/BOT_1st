@@ -17,9 +17,25 @@ if hasattr(sys.stdout, 'reconfigure'):
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 # --- Configuration ---
-BOT_TOKEN = "8355770693:AAF5Amxsq_p5BCBH9-D1VM3KTdy3g7Abm1E"
-CHANNEL_USERNAME = "@pcportop"
-CHANNEL_URL = "https://t.me/pcportop"
+def _load_dotenv():
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, "r", encoding="utf-8") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+_load_dotenv()
+
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+if not BOT_TOKEN:
+    raise RuntimeError("BOT_TOKEN environment variable is required (set it in Render or local .env)")
+CHANNEL_USERNAME = "@pcportop_original"
+CHANNEL_URL = "https://t.me/pcportop_original"
 YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@pcportop?sub_confirmation=1"
 YOUTUBE_VIDEO_URL = "https://www.youtube.com/watch?v=RRTnew63j48"
 UNCHARTED_VIDEO_URL = "https://youtu.be/g0YB-PzbE3Y"
@@ -302,7 +318,7 @@ def get_games_menu_markup():
     btn_uncharted = types.InlineKeyboardButton("🧭 Uncharted: The Nathan Drake Collection [🔥 Ready & Verified]", callback_data="game_uncharted")
     
     btn_yt = types.InlineKeyboardButton("📺 Visit YouTube Channel (@pcportop)", url=YOUTUBE_CHANNEL_URL)
-    btn_tg = types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
+    btn_tg = types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL)
     
     markup.add(btn_gow3, btn_uncharted, btn_yt, btn_tg)
     return markup
@@ -310,7 +326,7 @@ def get_games_menu_markup():
 def get_uncharted_step1_markup():
     markup = types.InlineKeyboardMarkup(row_width=1)
     btn_yt_sub = types.InlineKeyboardButton("📺 1. Subscribe & Turn On Bell (🔔)", url=YOUTUBE_CHANNEL_URL)
-    btn_tg = types.InlineKeyboardButton("📢 2. Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
+    btn_tg = types.InlineKeyboardButton("📢 2. Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL)
     btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
     markup.add(btn_yt_sub, btn_tg, btn_back)
     return markup
@@ -318,7 +334,7 @@ def get_uncharted_step1_markup():
 def get_uncharted_join_markup():
     markup = types.InlineKeyboardMarkup(row_width=1)
     markup.add(
-        types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL),
+        types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL),
         types.InlineKeyboardButton("🔓 I've Joined — Continue", callback_data="verify_channel_after_screenshot"),
         types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
     )
@@ -327,7 +343,7 @@ def get_uncharted_join_markup():
 def get_uncharted_join_prompt(prefix="📸 **Subscription & Bell Screenshot Received! One Quick Step:**"):
     return (
         f"{prefix}\n\n"
-        "📢 Join our official Telegram Channel **@pcportop** before the final step!\n\n"
+        "📢 Join our official Telegram Channel **@pcportop\\_original** before the final step!\n\n"
         "*(⚡ As soon as you tap Join Channel, the bot will unlock the next step automatically!)*"
     )
 
@@ -362,7 +378,7 @@ def get_uncharted_step2_markup():
 def get_uncharted_download_markup():
     markup = types.InlineKeyboardMarkup(row_width=1)
     btn_drive = types.InlineKeyboardButton("📥 Download Uncharted Zip (Google Drive)", url=UNCHARTED_DOWNLOAD_URL)
-    btn_tg = types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
+    btn_tg = types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL)
     btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
     markup.add(btn_drive, btn_tg, btn_back)
     return markup
@@ -370,7 +386,7 @@ def get_uncharted_download_markup():
 def get_gow3_steps_markup():
     markup = types.InlineKeyboardMarkup(row_width=1)
     btn_yt_sub = types.InlineKeyboardButton("📺 1. Subscribe & Turn On Bell (🔔)", url=YOUTUBE_CHANNEL_URL)
-    btn_tg = types.InlineKeyboardButton("📢 2. Join Telegram Channel (@pcportop)", url=CHANNEL_URL)
+    btn_tg = types.InlineKeyboardButton("📢 2. Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL)
     btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
     markup.add(btn_yt_sub, btn_tg, btn_back)
     return markup
@@ -393,7 +409,7 @@ def get_post_download_markup():
 
 def get_dev_markup():
     markup = types.InlineKeyboardMarkup(row_width=1)
-    btn_channel = types.InlineKeyboardButton("📢 Join @pcportop for Release Announcements", url=CHANNEL_URL)
+    btn_channel = types.InlineKeyboardButton("📢 Join @pcportop_original for Release Announcements", url=CHANNEL_URL)
     btn_yt = types.InlineKeyboardButton("📺 Subscribe on YouTube", url=YOUTUBE_CHANNEL_URL)
     btn_back = types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
     markup.add(btn_channel, btn_yt, btn_back)
@@ -531,14 +547,14 @@ def handle_uncharted(call):
         "⚡ **Low-End / iGPU Optimized Build [VERIFIED]**\n\n"
         "🎮 **To unlock your Google Drive download link:**\n\n"
         "1️⃣ Tap button 1 below to **Subscribe** & turn notification bell to **'All' (🔔)**.\n"
-        "2️⃣ Tap button 2 to **Join** our Telegram channel `@pcportop`.\n\n"
+        "2️⃣ Tap button 2 to **Join** our Telegram channel `@pcportop_original`.\n\n"
         "📸 **Send a screenshot showing you Subscribed with Bell set to All (🔔) right here to continue!** 👇"
     )
     bot.edit_message_text(uncharted_text, call.message.chat.id, call.message.message_id, reply_markup=get_uncharted_step1_markup(), disable_web_page_preview=True)
 
 @bot.chat_member_handler()
 def handle_channel_join(chat_member_update):
-    """Automatically triggered the exact second a user joins @pcportop!"""
+    """Automatically triggered the exact second a user joins @pcportop_original!"""
     try:
         chat = chat_member_update.chat
         if chat.username and f"@{chat.username.lower()}" == CHANNEL_USERNAME.lower():
@@ -607,12 +623,12 @@ def handle_screenshot(message):
         if not is_user_in_channel(user_id):
             join_warning = (
                 "📸 **Specs Comment Screenshot Received! One Final Step:**\n\n"
-                "📢 Join our official Telegram Channel **@pcportop** to receive your activation key!\n\n"
+                "📢 Join our official Telegram Channel **@pcportop\\_original** to receive your activation key!\n\n"
                 "*(⚡ As soon as you tap Join Channel, the bot will automatically issue your key!)*"
             )
             markup = types.InlineKeyboardMarkup(row_width=1)
             markup.add(
-                types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL),
+                types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL),
                 types.InlineKeyboardButton("🔓 I've Joined — Get Activation Key", callback_data="verify_channel_after_screenshot"),
                 types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
             )
@@ -631,7 +647,7 @@ def handle_screenshot(message):
                 "1. Ensure the file is renamed to **`spartanport-probe.exe`** inside your game's **`bin`** folder.\n"
                 "2. Paste this key into the activation window.\n"
                 "3. Click **\"⚔️ UNLOCK & LAUNCH GAME\"**.\n\n"
-                "🎮 *Thank you for supporting @Samyyyyyk and PCPortOP! Enjoy smooth 60 FPS gameplay!*"
+                "🎮 *Thank you for supporting PCPortOP! Enjoy smooth 60 FPS gameplay!*"
             )
             bot.reply_to(message, key_text)
             return
@@ -639,8 +655,8 @@ def handle_screenshot(message):
             bot.reply_to(message, "⚠️ **Activation Limit Reached:** Each Telegram user can activate up to 2 PCs.")
             return
 
-    # Uncharted 2-step + @pcportop join verification flow:
-    # Step 1 (Sub + Bell screenshot) -> Require @pcportop join -> Ask to Like + Comment laptop specs + send screenshot
+    # Uncharted 2-step + @pcportop_original join verification flow:
+    # Step 1 (Sub + Bell screenshot) -> Require @pcportop_original join -> Ask to Like + Comment laptop specs + send screenshot
     # Step 2 (Comment screenshot) -> Unlock Google Drive ZIP download
     if get_user_selected_game(user_id) == "uncharted":
         stage = get_uncharted_stage(user_id)
@@ -648,7 +664,7 @@ def handle_screenshot(message):
             if not is_user_in_channel(user_id):
                 bot.reply_to(
                     message,
-                    get_uncharted_join_prompt("📢 **Please Join @pcportop First!**"),
+                    get_uncharted_join_prompt("📢 **Please Join @pcportop\\_original First!**"),
                     reply_markup=get_uncharted_join_markup(),
                     disable_web_page_preview=True,
                 )
@@ -668,7 +684,7 @@ def handle_screenshot(message):
             if not is_user_in_channel(user_id):
                 bot.reply_to(
                     message,
-                    get_uncharted_join_prompt("📢 **Please Join @pcportop First!**"),
+                    get_uncharted_join_prompt("📢 **Please Join @pcportop\\_original First!**"),
                     reply_markup=get_uncharted_join_markup(),
                     disable_web_page_preview=True,
                 )
@@ -681,7 +697,7 @@ def handle_screenshot(message):
             )
             return
 
-        # Step 1 complete -> verify @pcportop membership before Step 2
+        # Step 1 complete -> verify @pcportop_original membership before Step 2
         set_uncharted_stage(user_id, "awaiting_comment")
         mark_user_sub_bell_verified(user_id)
         if not is_user_in_channel(user_id):
@@ -719,12 +735,12 @@ def handle_screenshot(message):
     # User has NOT joined the channel yet:
     join_warning = (
         "📸 **Subscription Screenshot Received! One Final Step:**\n\n"
-        "📢 Join our official Telegram Channel **@pcportop** to unlock your GoW3 download!\n\n"
+        "📢 Join our official Telegram Channel **@pcportop\\_original** to unlock your GoW3 download!\n\n"
         "*(⚡ As soon as you tap Join Channel, the bot will automatically send you the download options!)*"
     )
     markup = types.InlineKeyboardMarkup(row_width=1)
     markup.add(
-        types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop)", url=CHANNEL_URL),
+        types.InlineKeyboardButton("📢 Join Telegram Channel (@pcportop_original)", url=CHANNEL_URL),
         types.InlineKeyboardButton("🔓 I've Joined — Get Downloads", callback_data="verify_channel_after_screenshot"),
         types.InlineKeyboardButton("🔙 Back to Games Menu", callback_data="main_menu")
     )
@@ -735,7 +751,7 @@ def handle_verify_channel_after_screenshot(call):
     user = call.from_user
     user_id = user.id
     if not is_user_in_channel(user_id):
-        bot.answer_callback_query(call.id, text="⚠️ You haven't joined @pcportop yet! Please tap 'Join Telegram Channel' first.", show_alert=True)
+        bot.answer_callback_query(call.id, text="⚠️ You haven't joined @pcportop_original yet! Please tap 'Join Telegram Channel' first.", show_alert=True)
         return
         
     bot.answer_callback_query(call.id, text="🎉 Channel verified!")
@@ -756,7 +772,7 @@ def handle_verify_channel_after_screenshot(call):
                 "1. Ensure the file is renamed to **`spartanport-probe.exe`** inside your game's **`bin`** folder.\n"
                 "2. Paste this key into the activation window.\n"
                 "3. Click **\"⚔️ UNLOCK & LAUNCH GAME\"**.\n\n"
-                "🎮 *Thank you for supporting @Samyyyyyk and PCPortOP! Enjoy smooth 60 FPS gameplay!*"
+                "🎮 *Thank you for supporting PCPortOP! Enjoy smooth 60 FPS gameplay!*"
             )
             bot.send_message(call.message.chat.id, key_text)
             return
@@ -845,13 +861,13 @@ def handle_hwid_code(message):
     # 1. Verify channel membership first
     if not is_user_in_channel(user_id):
         join_msg = (
-            "📢 **Join @pcportop to Get Your Key!**\n\n"
+            "📢 **Join @pcportop\\_original to Get Your Key!**\n\n"
             "To unlock the **God of War III (V4)** community build, you must be a member of our official Telegram channel.\n\n"
             "👉 Tap below to join, then send your machine code again!"
         )
         markup = types.InlineKeyboardMarkup(row_width=1)
         markup.add(
-            types.InlineKeyboardButton("📢 Join @pcportop", url=CHANNEL_URL)
+            types.InlineKeyboardButton("📢 Join @pcportop_original", url=CHANNEL_URL)
         )
         bot.reply_to(message, join_msg, reply_markup=markup)
         return
@@ -870,7 +886,7 @@ def handle_hwid_code(message):
         markup = types.InlineKeyboardMarkup(row_width=1)
         markup.add(
             types.InlineKeyboardButton("🎬 1. Watch, Like & Comment Specs", url=YOUTUBE_VIDEO_URL),
-            types.InlineKeyboardButton("📢 Official Channel (@pcportop)", url=CHANNEL_URL)
+            types.InlineKeyboardButton("📢 Official Channel (@pcportop_original)", url=CHANNEL_URL)
         )
         bot.reply_to(message, proof_msg, reply_markup=markup, disable_web_page_preview=True)
         return
@@ -883,7 +899,7 @@ def handle_hwid_code(message):
         limit_msg = (
             "⚠️ **Activation Limit Reached**\n\n"
             "Each Telegram member can activate up to **2 PCs**.\n"
-            "If you reinstalled Windows or need help, please reach out in @pcportop."
+            "If you reinstalled Windows or need help, please reach out in @pcportop\\_original."
         )
         bot.reply_to(message, limit_msg)
         return
@@ -941,7 +957,7 @@ def start_health_server():
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("[*] PCPortOP Multi-Game Telegram Bot (@PcPortOP_bot) is RUNNING...")
+    print("[*] PCPortOP Multi-Game Telegram Bot (@PcPortOpOriginal_bot) is RUNNING...")
     print("=" * 60)
     start_health_server()
     try:
